@@ -1,0 +1,176 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRadarPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'baseCity', 'targetCities', 'minPrice', 'maxPrice',
+          'maxDaysOld', 'excludeHeavyDamage', 'weightPrice', 'weightDamage',
+          'weightMileage', 'weightExpense', 'weightDistance', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'baseCity', 'targetCities', 'minPrice', 'maxPrice',
+          'maxDaysOld', 'excludeHeavyDamage', 'weightPrice', 'weightDamage',
+          'weightMileage', 'weightExpense', 'weightDistance', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.baseCity is string && data.baseCity.size() >= 2 && data.baseCity.size() <= 40
+        && data.targetCities is list && data.targetCities.size() >= 1 && data.targetCities.size() <= 10
+        && data.targetCities[0] is string && data.targetCities[0].size() <= 40
+        && data.minPrice is number && data.minPrice >= 0 && data.minPrice <= 50000000
+        && data.maxPrice is number && data.maxPrice >= data.minPrice && data.maxPrice <= 50000000
+        && data.maxDaysOld is number && data.maxDaysOld >= 1 && data.maxDaysOld <= 90
+        && data.excludeHeavyDamage is bool
+        && data.weightPrice is number && data.weightPrice >= 0 && data.weightPrice <= 100
+        && data.weightDamage is number && data.weightDamage >= 0 && data.weightDamage <= 100
+        && data.weightMileage is number && data.weightMileage >= 0 && data.weightMileage <= 100
+        && data.weightExpense is number && data.weightExpense >= 0 && data.weightExpense <= 100
+        && data.weightDistance is number && data.weightDistance >= 0 && data.weightDistance <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyzedListing(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'platform', 'sourceUrl', 'title', 'brandModel', 'year',
+          'price', 'estimatedMarketValue', 'estimatedExpense', 'mileageKm',
+          'fuelType', 'transmission', 'city', 'district', 'distanceKm',
+          'listingDateStr', 'daysAgo', 'heavyDamage', 'tramerAmount',
+          'paintedPartsCount', 'replacedPartsCount', 'damageSummary',
+          'expenseSummary', 'scoreTotal', 'verdict', 'pros', 'cons',
+          'watchStatus', 'personalNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'platform', 'sourceUrl', 'title', 'brandModel', 'year',
+          'price', 'estimatedMarketValue', 'estimatedExpense', 'mileageKm',
+          'fuelType', 'transmission', 'city', 'district', 'distanceKm',
+          'listingDateStr', 'daysAgo', 'heavyDamage', 'tramerAmount',
+          'paintedPartsCount', 'replacedPartsCount', 'damageSummary',
+          'expenseSummary', 'scoreTotal', 'verdict', 'pros', 'cons',
+          'watchStatus', 'personalNote', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.platform in ['sahibinden', 'arabam', 'letgo', 'manuel']
+        && data.sourceUrl is string && data.sourceUrl.size() <= 1000
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.brandModel is string && data.brandModel.size() >= 1 && data.brandModel.size() <= 120
+        && data.year is number && data.year >= 1970 && data.year <= 2030
+        && data.price is number && data.price >= 0 && data.price <= 50000000
+        && data.estimatedMarketValue is number && data.estimatedMarketValue >= 0 && data.estimatedMarketValue <= 50000000
+        && data.estimatedExpense is number && data.estimatedExpense >= 0 && data.estimatedExpense <= 10000000
+        && data.mileageKm is number && data.mileageKm >= 0 && data.mileageKm <= 2000000
+        && data.fuelType is string && data.fuelType.size() <= 40
+        && data.transmission is string && data.transmission.size() <= 40
+        && data.city is string && data.city.size() <= 50
+        && data.district is string && data.district.size() <= 60
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 3000
+        && data.listingDateStr is string && data.listingDateStr.size() <= 60
+        && data.daysAgo is number && data.daysAgo >= 0 && data.daysAgo <= 365
+        && data.heavyDamage is bool
+        && data.tramerAmount is number && data.tramerAmount >= 0 && data.tramerAmount <= 10000000
+        && data.paintedPartsCount is number && data.paintedPartsCount >= 0 && data.paintedPartsCount <= 25
+        && data.replacedPartsCount is number && data.replacedPartsCount >= 0 && data.replacedPartsCount <= 25
+        && data.damageSummary is string && data.damageSummary.size() <= 600
+        && data.expenseSummary is string && data.expenseSummary.size() <= 600
+        && data.scoreTotal is number && data.scoreTotal >= 0 && data.scoreTotal <= 100
+        && data.verdict is string && data.verdict.size() <= 500
+        && data.pros is list && data.pros.size() <= 10
+        && (data.pros.size() == 0 || (data.pros[0] is string && data.pros[0].size() <= 200))
+        && data.cons is list && data.cons.size() <= 10
+        && (data.cons.size() == 0 || (data.cons[0] is string && data.cons[0].size() <= 200))
+        && data.watchStatus in ['yeni', 'favori', 'gorusuldu', 'elendi']
+        && data.personalNote is string && data.personalNote.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if false;
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(settingId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(settingId)
+          && isValidRadarPreferences(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(settingId)
+          && isValidRadarPreferences(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'baseCity', 'targetCities', 'minPrice', 'maxPrice', 'maxDaysOld',
+            'excludeHeavyDamage', 'weightPrice', 'weightDamage', 'weightMileage',
+            'weightExpense', 'weightDistance', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(settingId);
+      }
+
+      match /listings/{listingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(listingId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(listingId)
+          && isValidAnalyzedListing(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(listingId)
+          && isValidAnalyzedListing(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['watchStatus', 'personalNote', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['scoreTotal', 'verdict', 'estimatedExpense', 'expenseSummary', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(listingId);
+      }
+    }
+  }
+}

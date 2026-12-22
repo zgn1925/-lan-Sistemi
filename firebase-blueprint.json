@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile for the vehicle radar owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "RadarPreferences": {
+      "title": "RadarPreferences",
+      "description": "Personal search criteria and 100-point scoring weights.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "baseCity": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "targetCities": {
+          "type": "array",
+          "description": "Bounded list of target Aegean cities"
+        },
+        "minPrice": {
+          "type": "number"
+        },
+        "maxPrice": {
+          "type": "number"
+        },
+        "maxDaysOld": {
+          "type": "number"
+        },
+        "excludeHeavyDamage": {
+          "type": "boolean"
+        },
+        "weightPrice": {
+          "type": "number"
+        },
+        "weightDamage": {
+          "type": "number"
+        },
+        "weightMileage": {
+          "type": "number"
+        },
+        "weightExpense": {
+          "type": "number"
+        },
+        "weightDistance": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "baseCity",
+        "targetCities",
+        "minPrice",
+        "maxPrice",
+        "maxDaysOld",
+        "excludeHeavyDamage",
+        "weightPrice",
+        "weightDamage",
+        "weightMileage",
+        "weightExpense",
+        "weightDistance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnalyzedListing": {
+      "title": "AnalyzedListing",
+      "description": "Vehicle listing analyzed and scored out of 100 for personal tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["sahibinden", "arabam", "letgo", "manuel"],
+          "maxLength": 24
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "brandModel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "year": {
+          "type": "number"
+        },
+        "price": {
+          "type": "number"
+        },
+        "estimatedMarketValue": {
+          "type": "number"
+        },
+        "estimatedExpense": {
+          "type": "number"
+        },
+        "mileageKm": {
+          "type": "number"
+        },
+        "fuelType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "transmission": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "listingDateStr": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "daysAgo": {
+          "type": "number"
+        },
+        "heavyDamage": {
+          "type": "boolean"
+        },
+        "tramerAmount": {
+          "type": "number"
+        },
+        "paintedPartsCount": {
+          "type": "number"
+        },
+        "replacedPartsCount": {
+          "type": "number"
+        },
+        "damageSummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "expenseSummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "scoreTotal": {
+          "type": "number"
+        },
+        "verdict": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "pros": {
+          "type": "array"
+        },
+        "cons": {
+          "type": "array"
+        },
+        "watchStatus": {
+          "type": "string",
+          "enum": ["yeni", "favori", "gorusuldu", "elendi"],
+          "maxLength": 24
+        },
+        "personalNote": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "platform",
+        "sourceUrl",
+        "title",
+        "brandModel",
+        "year",
+        "price",
+        "estimatedMarketValue",
+        "estimatedExpense",
+        "mileageKm",
+        "fuelType",
+        "transmission",
+        "city",
+        "district",
+        "distanceKm",
+        "listingDateStr",
+        "daysAgo",
+        "heavyDamage",
+        "tramerAmount",
+        "paintedPartsCount",
+        "replacedPartsCount",
+        "damageSummary",
+        "expenseSummary",
+        "scoreTotal",
+        "verdict",
+        "pros",
+        "cons",
+        "watchStatus",
+        "personalNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner profile document."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/RadarPreferences" },
+      "description": "Personal filter and scoring weight preferences."
+    },
+    "/users/{userId}/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/AnalyzedListing" },
+      "description": "Saved vehicle listings with 100-point F/P analysis."
+    }
+  }
+}

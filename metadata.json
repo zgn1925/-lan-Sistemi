@@ -1,0 +1,6 @@
+{
+  "name": "EgeOto Radar",
+  "description": "İzmir, Manisa, Aydın, Denizli ve Balıkesir için Sahibinden, Arabam.com ve Letgo ilanlarını 100 üzerinden puanlayan kişisel araç F/P analiz ve keşif radarı.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
