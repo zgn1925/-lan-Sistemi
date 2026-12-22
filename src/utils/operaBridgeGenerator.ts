@@ -57,6 +57,77 @@ function buildMultiPagePlan(preferences: RadarPreferences) {
   };
 }
 
+function buildElectronicsCrawlPlan() {
+  return {
+    sahibinden: [
+      {
+        category: 'telefon',
+        city: 'İzmir',
+        cityId: 35,
+        url: 'https://www.sahibinden.com/cep-telefonu-modeller-apple?address_city=35&date=3days&pagingSize=50&sorting=date_desc',
+        fallbackUrl: 'https://www.sahibinden.com/kelime-ile-arama?query_text=iphone&address_city=35&date=3days&pagingSize=50&sorting=date_desc',
+        label: 'Sahibinden İzmir — iPhone 11+ (Son 3 Gün)',
+        maxPages: 10,
+      },
+      {
+        category: 'telefon',
+        city: 'Didim',
+        cityId: 9,
+        url: 'https://www.sahibinden.com/cep-telefonu-modeller-apple?address_city=9&date=3days&pagingSize=50&sorting=date_desc',
+        fallbackUrl: 'https://www.sahibinden.com/kelime-ile-arama?query_text=iphone&address_city=9&date=3days&pagingSize=50&sorting=date_desc',
+        label: 'Sahibinden Aydın / Didim — iPhone 11+ (Son 3 Gün)',
+        maxPages: 5,
+      },
+      {
+        category: 'playstation',
+        city: 'İzmir',
+        cityId: 35,
+        url: 'https://www.sahibinden.com/kelime-ile-arama?query_text=playstation+5&address_city=35&date=3days&pagingSize=50&sorting=date_desc',
+        fallbackUrl: 'https://www.sahibinden.com/kelime-ile-arama?query_text=ps5&address_city=35&date=3days&pagingSize=50&sorting=date_desc',
+        label: 'Sahibinden İzmir — PlayStation 5 (Son 3 Gün)',
+        maxPages: 6,
+      },
+      {
+        category: 'playstation',
+        city: 'Didim',
+        cityId: 9,
+        url: 'https://www.sahibinden.com/kelime-ile-arama?query_text=playstation+5&address_city=9&date=3days&pagingSize=50&sorting=date_desc',
+        fallbackUrl: 'https://www.sahibinden.com/kelime-ile-arama?query_text=ps5&address_city=9&date=3days&pagingSize=50&sorting=date_desc',
+        label: 'Sahibinden Aydın / Didim — PlayStation 5 (Son 3 Gün)',
+        maxPages: 4,
+      },
+      {
+        category: 'bilgisayar',
+        city: 'İzmir',
+        cityId: 35,
+        url: 'https://www.sahibinden.com/bilgisayar-dizustu-notebook?address_city=35&date=3days&pagingSize=50&sorting=date_desc',
+        fallbackUrl: 'https://www.sahibinden.com/kelime-ile-arama?query_text=laptop&address_city=35&date=3days&pagingSize=50&sorting=date_desc',
+        label: 'Sahibinden İzmir — Laptop / Bilgisayar (Son 3 Gün)',
+        maxPages: 8,
+      },
+      {
+        category: 'bilgisayar',
+        city: 'Didim',
+        cityId: 9,
+        url: 'https://www.sahibinden.com/bilgisayar-dizustu-notebook?address_city=9&date=3days&pagingSize=50&sorting=date_desc',
+        fallbackUrl: 'https://www.sahibinden.com/kelime-ile-arama?query_text=laptop&address_city=9&date=3days&pagingSize=50&sorting=date_desc',
+        label: 'Sahibinden Aydın / Didim — Laptop / Bilgisayar (Son 3 Gün)',
+        maxPages: 4,
+      },
+    ],
+    letgoIzmir: [
+      { category: 'telefon', city: 'İzmir', cityId: 35, lat: 38.4237, lon: 27.1428, query: 'iphone', url: 'https://www.letgo.com/iphone-ios-telefon_c15001', isCategoryUrl: true },
+      { category: 'playstation', city: 'İzmir', cityId: 35, lat: 38.4237, lon: 27.1428, query: 'ps5', url: 'https://www.letgo.com/arama?category_id=15097&query_text=ps5&isSearchCall=true', isCategoryUrl: true },
+      { category: 'bilgisayar', city: 'İzmir', cityId: 35, lat: 38.4237, lon: 27.1428, query: 'laptop', url: 'https://www.letgo.com/dizustu-bilgisayar_c15020', isCategoryUrl: true },
+    ],
+    letgoDidim: [
+      { category: 'telefon', city: 'Didim', cityId: 9, lat: 37.3679, lon: 27.2564, query: 'iphone', url: 'https://www.letgo.com/iphone-ios-telefon_c15001', isCategoryUrl: true },
+      { category: 'playstation', city: 'Didim', cityId: 9, lat: 37.3679, lon: 27.2564, query: 'ps5', url: 'https://www.letgo.com/arama?category_id=15097&query_text=ps5&isSearchCall=true', isCategoryUrl: true },
+      { category: 'bilgisayar', city: 'Didim', cityId: 9, lat: 37.3679, lon: 27.2564, query: 'laptop', url: 'https://www.letgo.com/dizustu-bilgisayar_c15020', isCategoryUrl: true },
+    ],
+  };
+}
+
 export function buildOperaExtensionEntries(
   appOrigin: string,
   bridgeToken: string,
@@ -64,18 +135,21 @@ export function buildOperaExtensionEntries(
 ): ZipEntryInput[] {
   const cleanOrigin = appOrigin.replace(/\/+$/, '');
   const crawlPlan = buildMultiPagePlan(preferences);
+  const electronicsPlan = buildElectronicsCrawlPlan();
 
   const manifestJson = JSON.stringify(
     {
       manifest_version: 3,
       name: 'Özgünerdey Business — Opera Otonom Köprüsü',
-      version: '1.6.0',
+      version: '1.9.0',
       description:
-        'Özgünerdey Business için Sahibinden.com ve Arabam.com ilanlarını derinlemesine tarar, 70k km altı/elektrikli/üretimi durmuş araçları eler, iç detay ve emsal denetimi yapar.',
-      permissions: ['activeTab', 'tabs', 'storage', 'alarms', 'scripting'],
+        'Araçlarda sadece Sahibinden & Arabam.com tarar; Elektronikte (iPhone 11+, PS5, Laptop/Bilgisayar) doğrulanmış Sahibinden (İzmir & Aydın/Didim Son 3 Gün) ve çerezle konum kilitleyen Letgo (c15001, c15097, c15020) adreslerini kullanır.',
+      permissions: ['activeTab', 'tabs', 'storage', 'alarms', 'scripting', 'cookies'],
       host_permissions: [
         'https://www.sahibinden.com/*',
         'https://www.arabam.com/*',
+        'https://www.letgo.com/*',
+        'https://letgo.com/*',
         'https://*.run.app/*',
         'https://*.web.app/*',
         'https://*.firebaseapp.com/*',
@@ -89,7 +163,7 @@ export function buildOperaExtensionEntries(
       },
       action: {
         default_popup: 'popup.html',
-        default_title: 'Özgünerdey Business Köprüsü v1.6',
+        default_title: 'Özgünerdey Business Köprüsü v1.9',
       },
       content_scripts: [
         {
@@ -98,6 +172,14 @@ export function buildOperaExtensionEntries(
             'https://www.arabam.com/*',
           ],
           js: ['content.js'],
+          run_at: 'document_idle',
+        },
+        {
+          matches: [
+            'https://www.letgo.com/*',
+            'https://letgo.com/*',
+          ],
+          js: ['letgo_content.js'],
           run_at: 'document_idle',
         },
         {
@@ -597,7 +679,78 @@ export function buildOperaExtensionEntries(
     };
   }
 
+  function extractElectronicsFromSahibinden(cityFallback) {
+    const out = [];
+    const seen = new Set();
+    const isInstallmentText = (s) => /taksit|ayl[iı]k|\\bx\\s*\\d{1,2}\\b|kapora|pe[sş]inat|kargo/i.test(s || '');
+
+    document.querySelectorAll('tr.searchResultsItem[data-id], li.searchResultsItem[data-id], div.searchResultsItem[data-id]').forEach((row) => {
+      if (row.classList.contains('nativeAd') || row.classList.contains('searchResultsPromoSuper')) return;
+      const rowText = (row.innerText || '').replace(/\\s+/g, ' ').trim();
+      if (isSoldText(rowText)) return;
+      const id = row.getAttribute('data-id') || '';
+      const link = row.querySelector('a.classifiedTitle, a[href*="/ilan/"]');
+      if (!link) return;
+      const href = (link.href || '').split('?')[0];
+
+      // Strictly read price ONLY from the dedicated Sahibinden price column (never full rowText!)
+      const priceEl = row.querySelector('td.searchResultsPriceValue, .searchResultsPriceValue, .classified-price-wrapper');
+      if (!priceEl) return;
+      const rawPriceCell = (priceEl.innerText || '').replace(/\\s+/g, ' ').trim();
+      if (!rawPriceCell || isInstallmentText(rawPriceCell)) return;
+      const pm = rawPriceCell.match(/(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,6})\\s*(?:TL|₺)/i);
+      if (!pm) return;
+      const priceText = pm[0];
+
+      const locEl = row.querySelector('td.searchResultsLocationValue, .searchResultsLocationValue');
+      const dateEl = row.querySelector('td.searchResultsDateValue, .searchResultsDateValue');
+      const titleRaw = (link.innerText || '').replace(/\\s+/g, ' ').trim();
+      if (!titleRaw || titleRaw.length < 4) return;
+      const locText = locEl ? locEl.innerText.replace(/\\s+/g, ' ').trim() : (cityFallback || '');
+      const dateText = dateEl ? dateEl.innerText.replace(/\\s+/g, ' ').trim() : 'Bugün';
+
+      const line = [
+        titleRaw,
+        priceText,
+        locText,
+        dateText,
+        id ? 'İlan No: ' + id : '',
+        href,
+        'PV:1',
+      ].filter(Boolean).join(' | ');
+      const key = id || href;
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        out.push(line);
+      }
+    });
+    const bodyNorm = ((document.title || '') + ' ' + ((document.body && document.body.innerText) || '').slice(0, 900)).toLocaleLowerCase('tr-TR');
+    const pageNotFound = /aradığınız sayfa bulunamadı|aradiginiz sayfa bulunamadi|sayfa bulunamadı|sayfa bulunamadi|404 not found|geçersiz kategori/.test(bodyNorm);
+    return {
+      domain: 'electronics',
+      platform: 'sahibinden',
+      cityFallback: cityFallback || '',
+      priceVerified: true,
+      pageUrl: location.href,
+      cloudflareBlocked: isCloudflareOrBotWall(),
+      pageNotFound,
+      extractedCount: out.length,
+      nextPageUrl: detectNextPageUrl('sahibinden'),
+      rawBulkText: out.join('\\n'),
+    };
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg && msg.type === 'EGEOTO_EXTRACT_ELECTRONICS') {
+      const run = async () => {
+        if (!isCloudflareOrBotWall() && msg.autoScroll) {
+          await scrollPageForMoreCards();
+        }
+        sendResponse(extractElectronicsFromSahibinden(msg.city || ''));
+      };
+      run();
+      return true;
+    }
     if (msg && msg.type === 'EGEOTO_EXTRACT_PAGE') {
       const run = async () => {
         if (!isCloudflareOrBotWall()) {
@@ -682,7 +835,15 @@ export function buildOperaExtensionEntries(
     if (event.source !== window || !event.data) return;
 
     if (event.data.source === 'egeoto-ping-bridge' && isTargetAppFrame()) {
-      window.postMessage({ source: 'egeoto-bridge-pong', version: '1.6.0' }, '*');
+      window.postMessage({ source: 'egeoto-bridge-pong', version: '1.9.0' }, '*');
+      return;
+    }
+
+    if (event.data.source === 'egeoto-electronics-scan-start' && isTargetAppFrame()) {
+      chrome.runtime.sendMessage({
+        type: 'EGEOTO_ELECTRONICS_CRAWL',
+        mode: event.data.mode || 'all',
+      });
       return;
     }
 
@@ -755,6 +916,359 @@ export function buildOperaExtensionEntries(
 })();
 `;
 
+  const letgoContentJs = `(() => {
+  if (window.__ozgunerdeyLetgoInjected) return;
+  window.__ozgunerdeyLetgoInjected = true;
+
+  function normTr(str) {
+    return String(str || '')
+      .toLocaleLowerCase('tr-TR')
+      .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+      .replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
+      .replace(/[^a-z0-9\\s]/g, ' ')
+      .replace(/\\s+/g, ' ')
+      .trim();
+  }
+
+  function sleep(ms) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    const st = window.getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 8 && r.height > 8;
+  }
+
+  function setNativeValue(inputEl, val) {
+    if (!inputEl) return;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+    if (setter) setter.call(inputEl, String(val));
+    else inputEl.value = String(val);
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // Aggressive pop-up / cookie / app-banner / modal dismisser for Letgo
+  function dismissLetgoPopups() {
+    let closed = 0;
+    try {
+      // 1) Cookie consent buttons (OneTrust, Didomi, Turkish labels)
+      const cookieSelectors = [
+        '#onetrust-accept-btn-handler',
+        '#didomi-notice-agree-button',
+        'button[id*="accept" i]',
+        'button[id*="cookie" i]',
+      ];
+      for (const sel of cookieSelectors) {
+        const btn = document.querySelector(sel);
+        if (btn && isVisible(btn)) { btn.click(); closed++; }
+      }
+
+      // 2) Common close buttons on popups/dialogs/banners
+      const closeSelectors = [
+        '[data-aut-id*="close" i]',
+        '[data-testid*="close" i]',
+        'button[aria-label*="kapat" i]',
+        'button[aria-label*="close" i]',
+        'button[aria-label*="dismiss" i]',
+        '[role="dialog"] button[aria-label]',
+        'div[class*="modal" i] button[class*="close" i]',
+        'div[class*="popup" i] button[class*="close" i]',
+        'div[class*="banner" i] button[class*="close" i]',
+      ];
+      for (const sel of closeSelectors) {
+        document.querySelectorAll(sel).forEach((btn) => {
+          if (!isVisible(btn)) return;
+          const lbl = normTr(btn.getAttribute('aria-label') || btn.innerText || '');
+          if (lbl.includes('kapat') || lbl.includes('close') || lbl.includes('dismiss') || lbl === 'x' || lbl === '') {
+            btn.click();
+            closed++;
+          }
+        });
+      }
+
+      // 3) Text-based buttons inside dialogs/overlays ("Kabul Et", "Şimdi değil", "Devam et", "Anladım", "Kapat")
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"], [class*="modal" i], [class*="overlay" i], [class*="popup" i], [class*="cookie" i], [class*="consent" i]'));
+      for (const dlg of dialogs) {
+        if (!isVisible(dlg)) continue;
+        dlg.querySelectorAll('button, a[role="button"]').forEach((btn) => {
+          if (!isVisible(btn)) return;
+          const t = normTr(btn.innerText || btn.textContent || '');
+          if (/^(tumunu kabul et|kabul et|kapat|simdi degil|daha sonra|hayir tesekkurler|anladim|vazgec|webde devam et|tarayicida devam et)$/.test(t)) {
+            btn.click();
+            closed++;
+          }
+        });
+      }
+
+      // 4) Escape key fallback for stubborn modals
+      if (document.querySelector('[role="dialog"]')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+      }
+    } catch {}
+    return closed;
+  }
+
+  // Keep watching for late-appearing Letgo popups while page is active
+  const obs = new MutationObserver(() => { dismissLetgoPopups(); });
+  try { obs.observe(document.documentElement, { childList: true, subtree: true }); } catch {}
+  setInterval(dismissLetgoPopups, 1500);
+  setTimeout(dismissLetgoPopups, 400);
+
+  // Step 1: Select CITY first ("İzmir" or "Didim")
+  async function selectLetgoCity(targetCity) {
+    const cityNorm = normTr(targetCity);
+    dismissLetgoPopups();
+    await sleep(600);
+
+    // Find location selector input or button
+    const locInput =
+      document.querySelector('[data-aut-id="location-input"], input[placeholder*="Konum" i], input[placeholder*="Şehir" i], input[placeholder*="İl" i], input[aria-label*="konum" i]') ||
+      null;
+    const locTrigger =
+      locInput ||
+      document.querySelector('[data-aut-id="location-selector"], button[aria-label*="konum" i], [class*="location" i] button, [class*="Location" i]');
+
+    if (!locTrigger) return false;
+    locTrigger.click();
+    await sleep(700);
+    dismissLetgoPopups();
+
+    const activeInput =
+      document.querySelector('input[placeholder*="Konum" i], input[placeholder*="Şehir" i], input[placeholder*="İl" i], [data-aut-id="location-input"]') ||
+      (locInput && isVisible(locInput) ? locInput : null);
+
+    if (activeInput) {
+      activeInput.focus();
+      setNativeValue(activeInput, targetCity);
+      await sleep(1200);
+    }
+
+    // Pick matching option from dropdown
+    const options = Array.from(document.querySelectorAll('[role="option"], [data-aut-id*="location-item"], li, div[class*="suggestion" i], button'));
+    for (const opt of options) {
+      if (!isVisible(opt)) continue;
+      const t = normTr(opt.innerText || opt.textContent || '');
+      if (t.length > 0 && t.length <= 60 && (t === cityNorm || t.startsWith(cityNorm + ' ') || t.includes(cityNorm + ', aydin') || t.includes('aydin ' + cityNorm))) {
+        opt.click();
+        await sleep(1600);
+        dismissLetgoPopups();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Step 2: AFTER city is chosen, search for category/query
+  async function selectLetgoQuery(queryText) {
+    dismissLetgoPopups();
+    await sleep(500);
+    const searchInput = document.querySelector(
+      '[data-aut-id="searchBox"] input, input[type="search"], input[placeholder*="Ara" i], input[placeholder*="Arama" i], input[placeholder*="Ne arıyorsun" i]'
+    );
+    if (!searchInput || !isVisible(searchInput)) return false;
+
+    searchInput.focus();
+    setNativeValue(searchInput, queryText);
+    await sleep(350);
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
+    searchInput.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', keyCode: 13, bubbles: true }));
+
+    const form = searchInput.closest('form');
+    const submitBtn = form ? form.querySelector('button[type="submit"]') : document.querySelector('[data-aut-id="btnSearch"]');
+    if (submitBtn && isVisible(submitBtn)) submitBtn.click();
+
+    await sleep(2400);
+    dismissLetgoPopups();
+    return true;
+  }
+
+  // Step 3: Sort by Newest / En Yeni if available
+  async function trySortNewest() {
+    dismissLetgoPopups();
+    const buttons = Array.from(document.querySelectorAll('button, [role="button"], select'));
+    for (const el of buttons) {
+      if (!isVisible(el)) continue;
+      const t = normTr(el.innerText || el.textContent || el.getAttribute('aria-label') || '');
+      if (el.tagName === 'SELECT' && /sirala|sort/.test(normTr(el.name + ' ' + el.id + ' ' + el.getAttribute('aria-label')))) {
+        const opt = Array.from(el.options).find((o) => /yeni|tarih|newest/.test(normTr(o.text)));
+        if (opt) { el.value = opt.value; el.dispatchEvent(new Event('change', { bubbles: true })); await sleep(1500); return true; }
+      }
+      if (/sirala|onerilen/.test(t) && t.length < 30) {
+        el.click();
+        await sleep(500);
+        const newestOpt = Array.from(document.querySelectorAll('[role="option"], li, button, a')).find((o) =>
+          isVisible(o) && /en yeni|yayin tarihi|tarihe gore/.test(normTr(o.innerText || o.textContent || ''))
+        );
+        if (newestOpt) { newestOpt.click(); await sleep(1600); return true; }
+      }
+    }
+    return false;
+  }
+
+  function countDistinctItemLinks(el) {
+    if (!el || !el.querySelectorAll) return 0;
+    const set = new Set();
+    el.querySelectorAll('a[href*="/item/"]').forEach((a) => {
+      const h = (a.href || '').split('?')[0];
+      if (h && h.includes('/item/')) set.add(h);
+    });
+    return set.size;
+  }
+
+  function extractLetgoCards(targetCity, targetCategory) {
+    dismissLetgoPopups();
+    const out = [];
+    const seen = new Set();
+    const isBadPriceText = (s) => /taksit|ayl[iı]k|\\bx\\s*\\d{1,2}\\b|kapora|pe[sş]inat|kargo/i.test(s || '');
+
+    const cards = Array.from(document.querySelectorAll('a[href*="/item/"], [data-aut-id="itemBox"] a, li[data-aut-id="itemBox"] a'));
+    for (const link of cards) {
+      const href = (link.href || '').split('?')[0];
+      if (!href || !href.includes('/item/') || seen.has(href)) continue;
+
+      // Single-card boundary guard: NEVER walk up into a container holding >1 distinct item link!
+      let box = link;
+      let cur = link;
+      for (let i = 0; i < 4 && cur && cur !== document.body; i++) {
+        if (countDistinctItemLinks(cur) > 1) break;
+        box = cur;
+        const priceInside = box.querySelector('[data-aut-id="itemPrice"], [class*="price" i]');
+        if (priceInside && /(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,6})\\s*(?:TL|₺)/i.test(priceInside.innerText || '')) break;
+        cur = cur.parentElement;
+      }
+
+      // Guard again: skip multi-item wrappers or "Zirve İlanlar / Tümünü Gör" carousel headers
+      if (countDistinctItemLinks(box) > 1) continue;
+      const boxNorm = normTr(box.innerText || '');
+      if (/zirve ilanlar|tumunu gor/.test(boxNorm)) continue;
+
+      // Prefer exact price element inside this isolated card
+      const priceNode = box.querySelector('[data-aut-id="itemPrice"], [data-testid*="price" i], [class*="price" i]');
+      let priceText = '';
+      let verifiedPrice = false;
+      if (priceNode) {
+        const pt = (priceNode.innerText || '').replace(/\\s+/g, ' ').trim();
+        if (pt && !isBadPriceText(pt)) {
+          const npm = pt.match(/(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,6})\\s*(?:TL|₺)/i);
+          if (npm) {
+            priceText = npm[0];
+            verifiedPrice = true;
+          }
+        }
+      }
+      if (!priceText) {
+        const txt = (box.innerText || link.innerText || '').replace(/\\s+/g, ' ').trim();
+        if (!isBadPriceText(txt)) {
+          const pm = txt.match(/(\\d{1,3}(?:[.,]\\d{3})+|\\d{4,6})\\s*(?:TL|₺)/i);
+          if (pm) priceText = pm[0];
+        }
+      }
+      if (!priceText) continue;
+
+      const titleNode = box.querySelector('[data-aut-id="itemTitle"], h2, h3, [class*="title" i]');
+      const titleText = (titleNode ? titleNode.innerText : (box.innerText || '').replace(priceText, ''))
+        .replace(/(?:Öne Çıkan|Elden Al,\\s*Kartla Öde|Plus Platinum|Zirve İlanlar|Tümünü Gör)/gi, ' ')
+        .replace(/\\s+/g, ' ')
+        .trim()
+        .slice(0, 120);
+      if (!titleText || titleText.length < 4) continue;
+
+      const idMatch = href.match(/(\\d{7,12})(?:$|[?#])/);
+      const id = idMatch ? idMatch[1] : '';
+      const rawLines = (box.innerText || '').split(/\\n+/).map((s) => s.trim()).filter(Boolean);
+      const cardLocLine = rawLines.length >= 3
+        ? rawLines.slice().reverse().find((s) => !/TL|₺|bug[uü]n|d[uü]n|g[uü]n\\s*[oö]nce|elden al|kartla|[oö]ne [cç][iı]kan|platinum/i.test(s) && s.length >= 3 && s.length <= 40)
+        : '';
+      seen.add(href);
+      const parts = [
+        titleText,
+        priceText,
+        cardLocLine || targetCity || 'İzmir',
+        'Bugün',
+        id ? 'İlan No: ' + id : '',
+        href,
+      ];
+      if (verifiedPrice) parts.push('PV:1');
+      out.push(parts.filter(Boolean).join(' | '));
+    }
+
+    const lgBodyNorm = ((document.title || '') + ' ' + ((document.body && document.body.innerText) || '').slice(0, 700)).toLocaleLowerCase('tr-TR');
+    const pageNotFound = /sayfa bulunamadı|sayfa bulunamadi|aradığınız sayfa|404/.test(lgBodyNorm);
+
+    return {
+      domain: 'electronics',
+      platform: 'letgo',
+      categoryHint: targetCategory || 'auto',
+      cityFallback: targetCity || 'İzmir',
+      priceVerified: out.length > 0 && out.every((l) => l.includes('| PV:1')),
+      pageUrl: location.href,
+      pageNotFound,
+      extractedCount: out.length,
+      rawBulkText: out.join('\\n'),
+    };
+  }
+
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg && msg.type === 'EGEOTO_LETGO_SEQUENCE') {
+      const run = async () => {
+        dismissLetgoPopups();
+        await sleep(900);
+        // 1) Location cookie is already set by background.js (İzmir=35 / Didim=9).
+        //    Only click location picker if Didim needs district narrowing or cookie is missing.
+        const cookieHasLoc = /location=/.test(document.cookie || '');
+        if (!cookieHasLoc || normTr(msg.city || '') === 'didim') {
+          await selectLetgoCity(msg.city || 'İzmir');
+        }
+        // 2) Only search query if we did NOT open a verified direct category URL
+        if (!msg.isCategoryUrl && msg.query) {
+          await selectLetgoQuery(msg.query);
+        }
+        // 3) Sort by newest
+        await trySortNewest();
+        // 4) Scroll + click "Daha Fazla Yükle" up to 3 times to gather fresh listings
+        for (let i = 0; i < 3; i++) {
+          dismissLetgoPopups();
+          window.scrollTo(0, document.body.scrollHeight);
+          await sleep(750);
+          const loadMore = Array.from(document.querySelectorAll('button')).find((b) =>
+            isVisible(b) && /daha fazla yukle/.test(normTr(b.innerText || b.textContent || ''))
+          );
+          if (loadMore) {
+            loadMore.click();
+            await sleep(1400);
+          } else {
+            break;
+          }
+        }
+        window.scrollTo(0, 0);
+        await sleep(450);
+        sendResponse(extractLetgoCards(msg.city || 'İzmir', msg.category || 'auto'));
+      };
+      run();
+      return true;
+    }
+    if (msg && msg.type === 'EGEOTO_EXTRACT_LETGO_CURRENT') {
+      const run = async () => {
+        dismissLetgoPopups();
+        for (let i = 0; i < 3; i++) {
+          window.scrollBy(0, Math.max(800, window.innerHeight * 0.85));
+          await sleep(500);
+        }
+        window.scrollTo(0, 0);
+        const cityGuess = /didim/i.test(location.href + ' ' + document.body.innerText.slice(0, 1200)) ? 'Didim' : 'İzmir';
+        sendResponse(extractLetgoCards(cityGuess, 'auto'));
+      };
+      run();
+      return true;
+    }
+  });
+})();
+`;
+
   const backgroundJs = `const CONFIG = {
   appOrigin: ${JSON.stringify(cleanOrigin)},
   bridgeToken: ${JSON.stringify(bridgeToken)},
@@ -762,7 +1276,8 @@ export function buildOperaExtensionEntries(
   maxPrice: ${crawlPlan.maxPrice},
   targetGroups: ${JSON.stringify(crawlPlan.targetGroups, null, 2)},
   benchmarkGroups: ${JSON.stringify(crawlPlan.benchmarkGroups, null, 2)},
-  patrolStarts: ${JSON.stringify(crawlPlan.patrolStarts, null, 2)}
+  patrolStarts: ${JSON.stringify(crawlPlan.patrolStarts, null, 2)},
+  electronicsPlan: ${JSON.stringify(electronicsPlan, null, 2)}
 };
 
 async function queueForOpenAppTabs(payload) {
@@ -1165,6 +1680,166 @@ async function runPeerCompareCrawl(urls, modelLabel) {
   return { extracted: extractedTotal };
 }
 
+async function setLetgoLocationCookie(job) {
+  if (!chrome.cookies || !chrome.cookies.set) return;
+  const isDidim = job.city === 'Didim';
+  const cityId = job.cityId || (isDidim ? 9 : 35);
+  const lat = job.lat || (isDidim ? 37.3679 : 38.4237);
+  const lon = job.lon || (isDidim ? 27.2564 : 27.1428);
+  const cityName = isDidim ? 'Aydın' : 'İzmir';
+  const district = isDidim ? 'Didim' : '';
+  const val = ['1', String(cityId), String(lat), String(lon), cityName, 'CITY', '0', String(cityId), cityName, district, '', '1', 'Türkiye'].join('|');
+  try {
+    await chrome.cookies.set({
+      url: 'https://www.letgo.com/',
+      domain: '.letgo.com',
+      path: '/',
+      name: 'location',
+      value: val,
+      secure: true,
+      sameSite: 'lax',
+      expirationDate: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30,
+    });
+  } catch {}
+}
+
+async function runElectronicsCrawl(mode) {
+  const runSahibinden = mode === 'all' || mode === 'sahibinden';
+  const runLetgoIzmir = mode === 'all' || mode === 'letgo-izmir';
+  const runLetgoDidim = mode === 'all' || mode === 'letgo-didim';
+
+  let totalCards = 0;
+  let sahibindenCards = 0;
+  let letgoCards = 0;
+  let cloudflareWarned = false;
+  let tab = null;
+
+  try {
+    // Active visible tab so Opera doesn't throttle Sahibinden/Letgo scripts and user can clear Cloudflare if shown
+    tab = await chrome.tabs.create({ url: 'about:blank', active: true });
+
+    // 1) Sahibinden Son 3 Gün — İzmir & Aydın/Didim (iPhone 11+, PS5, Laptop/Bilgisayar)
+    if (runSahibinden) {
+      for (const job of CONFIG.electronicsPlan.sahibinden) {
+        let currentUrl = job.url;
+        let usedFallback = false;
+        const visited = new Set();
+        for (let p = 0; p < (job.maxPages || 6); p++) {
+          if (!currentUrl || visited.has(currentUrl)) break;
+          visited.add(currentUrl);
+          await broadcastInspectProgress('Elektronik: ' + job.label + ' (Sayfa ' + (p + 1) + ')...');
+          await chrome.tabs.update(tab.id, { url: currentUrl, active: true });
+          await waitForTabComplete(tab.id, 18000);
+          await new Promise((r) => setTimeout(r, 1200));
+          try {
+            let res = await sendMessageWithInject(tab.id, {
+              type: 'EGEOTO_EXTRACT_ELECTRONICS',
+              city: job.city,
+              autoScroll: true,
+            });
+            // Auto-heal if Sahibinden returned 404 / invalid category slug
+            if (res && res.pageNotFound && job.fallbackUrl && !usedFallback) {
+              usedFallback = true;
+              currentUrl = job.fallbackUrl;
+              await broadcastInspectProgress('Kategori adresi yönlendiriliyor: ' + job.label + ' (arama modu)...');
+              p--;
+              continue;
+            }
+            // If Cloudflare check appeared, focus tab and wait once so user can pass it
+            if (res && res.cloudflareBlocked) {
+              cloudflareWarned = true;
+              await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
+              await broadcastInspectProgress(
+                'Sahibinden doğrulaması algılandı (' + job.city + '). Lütfen açık sekmede doğrulamayı geçin (12 sn bekleniyor)...'
+              );
+              await new Promise((r) => setTimeout(r, 12000));
+              res = await sendMessageWithInject(tab.id, {
+                type: 'EGEOTO_EXTRACT_ELECTRONICS',
+                city: job.city,
+                autoScroll: true,
+              });
+            }
+            if (!res || res.cloudflareBlocked) break;
+            if (res.extractedCount === 0 && job.fallbackUrl && !usedFallback && p === 0) {
+              usedFallback = true;
+              currentUrl = job.fallbackUrl;
+              p--;
+              continue;
+            }
+            if (res.extractedCount > 0 && res.rawBulkText) {
+              res.domain = 'electronics';
+              res.cityFallback = job.city;
+              res.categoryHint = job.category;
+              res.priceVerified = true;
+              await pushToRadar(res);
+              totalCards += res.extractedCount;
+              sahibindenCards += res.extractedCount;
+            }
+            if ((res.extractedCount || 0) < 10) break;
+            const nextUrl = res.nextPageUrl || buildNextPageFallback(currentUrl, 'sahibinden', 50);
+            if (!nextUrl || visited.has(nextUrl)) break;
+            currentUrl = nextUrl;
+          } catch {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+      }
+    }
+
+    // Helper for Letgo: set exact .letgo.com location cookie FIRST → open verified real category URL → popup-close → sort newest → Daha Fazla Yükle
+    const runLetgoJobs = async (jobs, label) => {
+      for (const job of jobs) {
+        await broadcastInspectProgress(label + ': ' + job.city + ' konumu kilitleniyor → ' + job.category + '...');
+        await setLetgoLocationCookie(job);
+        await chrome.tabs.update(tab.id, { url: job.url, active: true });
+        await waitForTabComplete(tab.id, 18000);
+        await new Promise((r) => setTimeout(r, 1600));
+        try {
+          await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['letgo_content.js'] }).catch(() => {});
+          const res = await chrome.tabs.sendMessage(tab.id, {
+            type: 'EGEOTO_LETGO_SEQUENCE',
+            city: job.city,
+            query: job.query,
+            category: job.category,
+            isCategoryUrl: Boolean(job.isCategoryUrl),
+          });
+          if (res && res.extractedCount > 0 && res.rawBulkText) {
+            res.domain = 'electronics';
+            res.platform = 'letgo';
+            res.cityFallback = job.city;
+            res.categoryHint = job.category;
+            await pushToRadar(res);
+            totalCards += res.extractedCount;
+            letgoCards += res.extractedCount;
+          }
+        } catch {}
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+    };
+
+    // 2) Letgo strictly İzmir separately
+    if (runLetgoIzmir) {
+      await runLetgoJobs(CONFIG.electronicsPlan.letgoIzmir, 'Letgo İzmir');
+    }
+
+    // 3) Letgo strictly Didim separately
+    if (runLetgoDidim) {
+      await runLetgoJobs(CONFIG.electronicsPlan.letgoDidim, 'Letgo Didim');
+    }
+  } finally {
+    if (tab && tab.id) chrome.tabs.remove(tab.id).catch(() => {});
+  }
+
+  const cfNote = cloudflareWarned && sahibindenCards === 0
+    ? ' (Sahibinden doğrulama engeli nedeniyle bazı sayfalar atlandı; tekrar deneyip doğrulamayı geçin.)'
+    : '';
+  await broadcastInspectProgress(
+    'Elektronik tarama tamamlandı: ' + sahibindenCards + ' Sahibinden + ' + letgoCards + ' Letgo (toplam ' + totalCards + ') ilan aktarıldı.' + cfNote
+  );
+  return { totalCards, sahibindenCards, letgoCards };
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg && msg.type === 'EGEOTO_PUSH_PAYLOAD') {
     pushToRadar(msg.payload).then((res) => sendResponse(res));
@@ -1180,6 +1855,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
   if (msg && msg.type === 'EGEOTO_DEEP_CRAWL') {
     runDeepCrawl(msg.mode || 'target').then((res) => sendResponse(res));
+    return true;
+  }
+  if (msg && msg.type === 'EGEOTO_ELECTRONICS_CRAWL') {
+    runElectronicsCrawl(msg.mode || 'all').then((res) => sendResponse(res));
     return true;
   }
   if (msg && msg.type === 'EGEOTO_INSPECT_UNINSPECTED') {
@@ -1244,8 +1923,8 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   </style>
 </head>
 <body>
-  <h1>Özgünerdey Business Köprüsü v1.6</h1>
-  <p>Letgo kaldırıldı. Sahibinden (60 sayfa) ve Arabam.com (il bazlı 24s+3g, 40 sayfa) derin taranır; 70k km altı, elektrikli ve üretimi durmuş araçlar elenir.</p>
+  <h1>Özgünerdey Business Köprüsü v1.9</h1>
+  <p>Araçlarda sadece Sahibinden & Arabam.com taranır. Elektronikte (iPhone 11+, PS5, Laptop/PC) doğrulanmış Sahibinden İzmir & Aydın/Didim (Son 3 Gün) ve çerezle konum kilitleyen Letgo (c15001, c15097, c15020) adresleri taranır.</p>
   <div class="card">
     <label>
       <input type="checkbox" id="patrol-toggle" />
@@ -1253,11 +1932,18 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     </label>
   </div>
   <button class="emerald" id="scan-all-tabs">Açık Tüm Araç Sekmelerini Tara</button>
-  <button class="primary" id="deep-target">Tam Tarama: Tüm Sayfalar (Ege Hedef)</button>
-  <button class="teal" id="inspect-details">Havuzdaki İlanları Tek Tek Denetle (İç Detay)</button>
-  <button class="indigo" id="deep-benchmark">Tüm Muadilleri Topla (Türkiye Emsal)</button>
+  <button class="primary" id="deep-target">Tam Tarama: Otomobil (Ege Hedef)</button>
+  <button class="teal" id="inspect-details">Havuzdaki Araçları Tek Tek Denetle</button>
+  <button class="indigo" id="deep-benchmark">Tüm Araç Muadillerini Topla (Türkiye)</button>
+  <div class="card" style="margin-top:8px;">
+    <div style="font-weight:700;margin-bottom:6px;">Al-Sat Elektronik Radar (İzmir & Didim)</div>
+    <button class="primary" id="elec-all">Tek Tuşla Tara (Sahibinden 3G + Letgo)</button>
+    <button class="emerald" id="elec-sahibinden">Sahibinden: İzmir + Didim (iPhone·PS5·Laptop)</button>
+    <button class="teal" id="elec-letgo-izmir">Letgo: Sadece İzmir (iPhone·PS5·Laptop)</button>
+    <button class="indigo" id="elec-letgo-didim">Letgo: Sadece Didim (iPhone·PS5·Laptop)</button>
+  </div>
   <button class="secondary" id="sync-tab">Sadece Aktif Sekmeyi Aktar</button>
-  <div class="status" id="status-text">Hazır — Tek sekmede tüm sayfalar taranır ve denetlenir.</div>
+  <div class="status" id="status-text">Hazır — Doğrulanmış adreslerle v1.9 taramaya hazır.</div>
   <script src="popup.js"></script>
 </body>
 </html>
@@ -1292,18 +1978,38 @@ document.getElementById('scan-all-tabs').addEventListener('click', () => {
 });
 
 document.getElementById('deep-target').addEventListener('click', () => {
-  statusEl.textContent = 'Derin tarama başlatıldı: Arabam.com (Tüm Ege illeri 24s+3g, 40 sayfa) + Sahibinden (60 sayfa)...';
+  statusEl.textContent = 'Otomobil derin tarama: Arabam.com (40 sayfa) + Sahibinden (60 sayfa)...';
   chrome.runtime.sendMessage({ type: 'EGEOTO_DEEP_CRAWL', mode: 'target' });
 });
 
 document.getElementById('inspect-details').addEventListener('click', () => {
-  statusEl.textContent = 'Havuzdaki denetlenmemiş ilanlar tek tek açılıp iç detayları okunuyor...';
+  statusEl.textContent = 'Havuzdaki denetlenmemiş araçlar tek tek açılıp okunuyor...';
   chrome.runtime.sendMessage({ type: 'EGEOTO_INSPECT_UNINSPECTED' });
 });
 
 document.getElementById('deep-benchmark').addEventListener('click', () => {
-  statusEl.textContent = 'Türkiye geneli tüm muadil emsaller derinlemesine toplanıyor...';
+  statusEl.textContent = 'Türkiye geneli muadil emsaller toplanıyor...';
   chrome.runtime.sendMessage({ type: 'EGEOTO_DEEP_CRAWL', mode: 'benchmark' });
+});
+
+document.getElementById('elec-all').addEventListener('click', () => {
+  statusEl.textContent = 'Tam tarama: Sahibinden (iPhone/PS5/Laptop · 3G) + Letgo İzmir + Letgo Didim...';
+  chrome.runtime.sendMessage({ type: 'EGEOTO_ELECTRONICS_CRAWL', mode: 'all' });
+});
+
+document.getElementById('elec-sahibinden').addEventListener('click', () => {
+  statusEl.textContent = 'Sahibinden İzmir & Aydın/Didim (iPhone 11+, PS5, Laptop · Son 3 Gün) taranıyor...';
+  chrome.runtime.sendMessage({ type: 'EGEOTO_ELECTRONICS_CRAWL', mode: 'sahibinden' });
+});
+
+document.getElementById('elec-letgo-izmir').addEventListener('click', () => {
+  statusEl.textContent = 'Letgo Sadece İzmir: Konum çerezi kilitlenip iPhone/PS5/Laptop taranıyor...';
+  chrome.runtime.sendMessage({ type: 'EGEOTO_ELECTRONICS_CRAWL', mode: 'letgo-izmir' });
+});
+
+document.getElementById('elec-letgo-didim').addEventListener('click', () => {
+  statusEl.textContent = 'Letgo Sadece Didim: Konum çerezi kilitlenip iPhone/PS5/Laptop taranıyor...';
+  chrome.runtime.sendMessage({ type: 'EGEOTO_ELECTRONICS_CRAWL', mode: 'letgo-didim' });
 });
 
 document.getElementById('sync-tab').addEventListener('click', async () => {
@@ -1312,9 +2018,9 @@ document.getElementById('sync-tab').addEventListener('click', async () => {
   if (!tab || !tab.id) return;
   chrome.runtime.sendMessage({ type: 'EGEOTO_EXTRACT_TAB', tabId: tab.id }, (res) => {
     if (res && res.error) {
-      statusEl.textContent = 'Lütfen Sahibinden.com veya Arabam.com ilan listesi sekmesinde deneyin.';
+      statusEl.textContent = 'Lütfen Sahibinden.com, Arabam.com veya Letgo sekmesinde deneyin.';
     } else if (res && res.blocked) {
-      statusEl.textContent = 'Sayfada Cloudflare doğrulaması görünüyor; doğrulamayı geçip tekrar deneyin.';
+      statusEl.textContent = 'Sayfada doğrulama görünüyor; geçip tekrar deneyin.';
     } else if (res && res.queued) {
       statusEl.textContent = (res.extractedCount || 'Sayfa') + ' veri açık Özgünerdey Business sekmesine iletiliyor...';
     } else {
@@ -1324,23 +2030,25 @@ document.getElementById('sync-tab').addEventListener('click', async () => {
 });
 `;
 
-  const readmeTxt = `Özgünerdey Business — Opera Otonom Köprüsü Kurulumu (v1.6)
+  const readmeTxt = `Özgünerdey Business — Opera Otonom Köprüsü Kurulumu (v1.9)
 ===================================================
 1. Bu ZIP dosyasını bilgisayarınızda bir klasöre çıkartın (Örn: Ozgunerdey-Business-Opera-Eklenti).
 2. Opera tarayıcınızda adres çubuğuna "opera://extensions" yazıp Enter'a basın.
 3. Sağ üstten "Geliştirici Modu" (Developer Mode) anahtarını açın.
 4. "Paketlenmemiş öğe yükle" (Load unpacked) butonuna tıklayıp çıkarttığınız klasörü seçin.
    (Daha önce yüklediyseniz aynı sayfada "Yenile" simgesine basmanız yeterlidir.)
-5. v1.6 YENİLİKLERİ:
-   - Letgo tamamen kaldırıldı (popup ve parça/lastik kirliliği son buldu).
-   - Sahibinden.com (60 sayfa) ve Arabam.com (tüm Ege illeri, son 24 saat + son 3 gün, il başına 40 sayfa) derinlemesine taranır.
-   - 70.000 km altı araçlar, yıl-km karışıklığı, 2000 model altı / üretimi durmuş klasik araçlar ve sahte 2024+ yıllar elenir.
-   - Elektrikli araçlar (Volta, Ami, Zoe, Reeder Reev vb.) ve oto lastik/parça ilanları otomatik filtrelenir.
+5. v1.9 YENİLİKLERİ (ADRES DÜZELTMELERİ):
+   - Letgo’nun tüm eski/404 kategori ve şehir slug’ları (g4000018, c3002, c3562, items/q-) kaldırıldı.
+   - Gerçek Letgo Türkiye kategorileri bağlandı: iPhone (c15001), PlayStation 5 (c15097 arama), Dizüstü Bilgisayar/Laptop (c15020).
+   - Letgo konum kilidi artık .letgo.com "location" çereziyle (İzmir=35, Aydın/Didim=9) sayfa açılmadan önce kurulur; "Daha Fazla Yükle" otomatik tıklanır.
+   - Sahibinden’in tüm geçersiz slug’ları düzeltildi ve Dizüstü Bilgisayar (Laptop) eklendi: cep-telefonu-modeller-apple, kelime-ile-arama (PS5), bilgisayar-dizustu-notebook (address_city=35 İzmir ve address_city=9 Aydın/Didim · Son 3 Gün).
+   - Sahibinden’de herhangi bir kategori 404 verirse otomatik olarak kelime-ile-arama yedek adresine geçer.
 `;
 
   return [
     { name: 'manifest.json', content: manifestJson },
     { name: 'content.js', content: contentJs },
+    { name: 'letgo_content.js', content: letgoContentJs },
     { name: 'app_bridge.js', content: appBridgeJs },
     { name: 'background.js', content: backgroundJs },
     { name: 'popup.html', content: popupHtml },

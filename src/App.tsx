@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { CheckCircle2, Cloud, LogIn, LogOut, Menu, X, Plus, RefreshCw, Square, Trash2 } from 'lucide-react';
+import { CheckCircle2, Cloud, FileSpreadsheet, LogIn, LogOut, Menu, X, Plus, RefreshCw, Square, Trash2 } from 'lucide-react';
 import { auth, googleProvider, testFirestoreConnection } from './firebase';
 import {
   deleteUserListing,
@@ -39,10 +39,12 @@ import { AnalyzerView } from './components/AnalyzerView';
 import { DiscoveryView } from './components/DiscoveryView';
 import { CriteriaView } from './components/CriteriaView';
 import { AutopilotView } from './components/AutopilotView';
+import { ElectronicsRadarView } from './components/ElectronicsRadarView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { exportCarsToExcel } from './utils/excelExport';
 
-type ActiveTab = 'radar' | 'autopilot' | 'discover' | 'analyze' | 'criteria';
+type ActiveTab = 'radar' | 'electronics' | 'autopilot' | 'discover' | 'analyze' | 'criteria';
 
 const LOCAL_LISTINGS_KEY = 'egeoto_radar_listings_v1';
 const LOCAL_PREFS_KEY = 'egeoto_radar_prefs_v1';
@@ -947,7 +949,8 @@ function MainApp() {
   );
 
   const navItems: Array<{ id: ActiveTab; label: string }> = [
-    { id: 'radar', label: 'Radar' },
+    { id: 'radar', label: 'Otomobil' },
+    { id: 'electronics', label: 'Elektronik' },
     { id: 'autopilot', label: '7/24 Nöbetçi' },
     { id: 'discover', label: 'Canlı Keşif' },
     { id: 'analyze', label: 'İlan Analizi' },
@@ -1175,7 +1178,7 @@ function MainApp() {
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
           {activeTab === 'radar' && (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="flex flex-col gap-3">
                 <div>
                   <h1 className="text-2xl font-bold text-slate-900 headline-balance">
                     Özgünerdey Business — Fiyat/Performans Radarı
@@ -1185,7 +1188,24 @@ function MainApp() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  {listings.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = filteredListings.length > 0 ? filteredListings : listings;
+                        const count = exportCarsToExcel(target);
+                        setRecalcNotice(
+                          `${count} araçlık havuz en iyiden kötüye sıralı Excel (.xlsx) dosyası olarak indirildi.`
+                        );
+                        setTimeout(() => setRecalcNotice(null), 4500);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors whitespace-nowrap"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      Excel Oluştur
+                    </button>
+                  )}
                   {listings.length > 0 && (
                     <button
                       type="button"
@@ -1350,6 +1370,8 @@ function MainApp() {
               />
             </>
           )}
+
+          {activeTab === 'electronics' && <ElectronicsRadarView />}
 
           {activeTab === 'autopilot' && (
             <AutopilotView

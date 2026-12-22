@@ -30,6 +30,23 @@ import {
 import { evaluateDealerEconomics } from './src/utils/dealerEconomics.ts';
 import { buildStoreZipBuffer } from './src/utils/zipBuilder.ts';
 import { buildOperaExtensionEntries } from './src/utils/operaBridgeGenerator.ts';
+import {
+  applyElectronicsBenchmarksAndScore,
+  buildElectronicsSearchLinks,
+  isEligiblePs5,
+  isRealisticElectronicsPrice,
+  isSoldElectronicsText,
+  parsePriceTry,
+  parseRawElectronicsText,
+} from './src/utils/electronics.ts';
+import type {
+  ElectronicsCategory,
+  ElectronicsCity,
+  ElectronicsListing,
+  ElectronicsListingInput,
+  ElectronicsPlatform,
+  ElectronicsWatchStatus,
+} from './src/types/electronics.ts';
 import type {
   AnalyzedListing,
   AutopilotLogEntry,
@@ -860,12 +877,181 @@ function mergeIntoServerPool(
 
 loadServerPersistence();
 
+// --- Electronics Radar Pool Persistence ---
+const ELECTRONICS_POOL_FILE = path.join(__dirname, '.radar-data', 'electronics-pool.json');
+let electronicsPool: ElectronicsListing[] = [];
+
+function loadElectronicsPool(): void {
+  try {
+    if (fs.existsSync(ELECTRONICS_POOL_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(ELECTRONICS_POOL_FILE, 'utf8'));
+      if (Array.isArray(raw)) {
+        const cleaned = raw.filter(
+          (x) =>
+            x &&
+            typeof x.id === 'string' &&
+            typeof x.price === 'number' &&
+            String(x.category) !== 'televizyon' &&
+            x.eligible !== false &&
+            !/zirve\s*ilanlar|tumunu\s*gor|tümünü\s*gör/i.test(String(x.title || '')) &&
+            (x.category !== 'playstation' || isEligiblePs5(`${x.title || ''} ${x.brandModel || ''}`)) &&
+            isRealisticElectronicsPrice(
+              x.category,
+              String(x.brandModel || ''),
+              String(x.storageOrSpec || ''),
+              x.price,
+              Boolean(x.isForeignDevice)
+            )
+        );
+        const metaMap = new Map<
+          string,
+          { id: string; watchStatus: ElectronicsWatchStatus; personalNote: string; createdAtIso: string }
+        >();
+        for (const prev of cleaned) {
+          metaMap.set(prev.listingNo || prev.sourceUrl || prev.id, {
+            id: prev.id,
+            watchStatus: prev.watchStatus || 'yeni',
+            personalNote: prev.personalNote || '',
+            createdAtIso: prev.createdAtIso || new Date().toISOString(),
+          });
+        }
+        electronicsPool = cleaned.length > 0
+          ? applyElectronicsBenchmarksAndScore(cleaned, metaMap).sort(
+              (a, b) => b.scoreTotal - a.scoreTotal || b.estimatedProfit - a.estimatedProfit
+            )
+          : [];
+        if (cleaned.length !== raw.length) {
+          saveElectronicsPool();
+        }
+      }
+    }
+  } catch {
+    electronicsPool = [];
+  }
+}
+
+function saveElectronicsPool(): void {
+  try {
+    const dir = path.dirname(ELECTRONICS_POOL_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      ELECTRONICS_POOL_FILE,
+      JSON.stringify(electronicsPool.slice(0, 1500), null, 2),
+      'utf8'
+    );
+  } catch {
+    // Non-fatal
+  }
+}
+
+function mergeIntoElectronicsPool(incoming: ElectronicsListingInput[]): {
+  addedCount: number;
+  updatedCount: number;
+  mergedListings: ElectronicsListing[];
+} {
+  const existingMeta = new Map<
+    string,
+    { id: string; watchStatus: ElectronicsWatchStatus; personalNote: string; createdAtIso: string }
+  >();
+  const inputByKey = new Map<string, ElectronicsListingInput>();
+
+  const makeKey = (item: ElectronicsListingInput) => {
+    if (item.listingNo) return `${item.platform}:no:${item.listingNo}`;
+    if (item.sourceUrl) return `url:${item.sourceUrl.split('?')[0]}`;
+    return `${item.platform}:${item.category}:${item.brandModel}:${item.price}:${item.city}`;
+  };
+
+  for (const prev of electronicsPool) {
+    const k = prev.listingNo || prev.sourceUrl || prev.id;
+    existingMeta.set(k, {
+      id: prev.id,
+      watchStatus: prev.watchStatus,
+      personalNote: prev.personalNote,
+      createdAtIso: prev.createdAtIso,
+    });
+    inputByKey.set(makeKey(prev), prev);
+  }
+
+  let addedCount = 0;
+  let updatedCount = 0;
+  for (const item of incoming) {
+    const key = makeKey(item);
+    const prev = inputByKey.get(key);
+    if (!prev) {
+      inputByKey.set(key, item);
+      addedCount++;
+    } else {
+      inputByKey.set(key, {
+        ...prev,
+        ...item,
+        price: item.priceVerified ? item.price : (prev.priceVerified ? prev.price : item.price),
+        priceVerified: Boolean(prev.priceVerified || item.priceVerified),
+        rawDetailsFetched: Boolean(prev.rawDetailsFetched || item.rawDetailsFetched),
+        peersChecked: Boolean(prev.peersChecked || item.peersChecked),
+        batteryHealth: item.batteryHealth ?? prev.batteryHealth ?? null,
+        hasBoxOrWarranty: Boolean(prev.hasBoxOrWarranty || item.hasBoxOrWarranty),
+      });
+      updatedCount++;
+    }
+  }
+
+  const scored = applyElectronicsBenchmarksAndScore(
+    Array.from(inputByKey.values()),
+    existingMeta
+  );
+  scored.sort((a, b) => b.scoreTotal - a.scoreTotal || b.marketDiffPercent - a.marketDiffPercent);
+  electronicsPool = scored.slice(0, 1500);
+  saveElectronicsPool();
+  return { addedCount, updatedCount, mergedListings: electronicsPool };
+}
+
+async function discoverElectronicsViaDuckDuckGo(
+  query: string,
+  categoryHint: ElectronicsCategory,
+  platformHint: ElectronicsPlatform | 'auto',
+  cityFallback?: ElectronicsCity
+): Promise<ElectronicsListingInput[]> {
+  try {
+    const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+    const res = await fetchHtmlWithTimeout(url, 8000);
+    if (!res.ok || !res.html) return [];
+    const $ = cheerio.load(res.html);
+    const lines: string[] = [];
+    $('.result').each((_i, el) => {
+      if (lines.length >= 25) return;
+      const a = $(el).find('a.result__a');
+      const title = a.text().replace(/\s+/g, ' ').trim();
+      let href = a.attr('href') || '';
+      const uddg = href.match(/[?&]uddg=([^&]+)/);
+      if (uddg) {
+        try {
+          href = decodeURIComponent(uddg[1]);
+        } catch {}
+      }
+      const snippet = $(el).find('.result__snippet').text().replace(/\s+/g, ' ').trim();
+      if (title && href) {
+        lines.push(`${title} | ${snippet} | ${href}`);
+      }
+    });
+    return parseRawElectronicsText(lines.join('\n'), {
+      platformHint,
+      categoryHint,
+      cityFallback,
+    });
+  } catch {
+    return [];
+  }
+}
+
+loadElectronicsPool();
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'ozgunerdey-business',
-    version: '1.6.0',
+    version: '1.9.0',
     poolCount: serverPool.length,
+    electronicsPoolCount: electronicsPool.length,
   });
 });
 
@@ -2226,7 +2412,9 @@ function applyBridgeCors(req: express.Request, res: express.Response) {
     origin.startsWith('moz-extension://') ||
     (host && origin.includes(host)) ||
     origin === 'https://www.sahibinden.com' ||
-    origin === 'https://www.arabam.com';
+    origin === 'https://www.arabam.com' ||
+    origin === 'https://www.letgo.com' ||
+    origin === 'https://letgo.com';
 
   if (allowedOrigin && origin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
@@ -2314,6 +2502,40 @@ app.post('/api/ingest/browser-push', (req, res) => {
     });
   }
 
+  // Handle Electronics Radar push from Opera Bridge v1.9 (Sahibinden 3G iPhone/PS5/Laptop + Letgo İzmir/Didim cookie lock)
+  if (req.body?.domain === 'electronics') {
+    const rawBulkText =
+      typeof req.body?.rawBulkText === 'string' ? req.body.rawBulkText : '';
+    if (!rawBulkText.trim()) {
+      return res.status(400).json({ error: 'Aktarılacak elektronik ilan metni boş.' });
+    }
+    const platformHint = (req.body?.platform || 'auto') as ElectronicsPlatform | 'auto';
+    const categoryHint = (req.body?.categoryHint || 'auto') as ElectronicsCategory | 'auto';
+    const cityFallback =
+      req.body?.cityFallback === 'Didim'
+        ? 'Didim'
+        : req.body?.cityFallback === 'İzmir'
+          ? 'İzmir'
+          : undefined;
+    const parsedInputs = parseRawElectronicsText(rawBulkText, {
+      platformHint,
+      categoryHint,
+      cityFallback,
+      defaultUrl: typeof req.body?.pageUrl === 'string' ? req.body.pageUrl : '',
+      isDetailPage: Boolean(req.body?.isDetailPage),
+      priceVerified: Boolean(req.body?.priceVerified),
+    });
+    const { addedCount } = mergeIntoElectronicsPool(parsedInputs);
+    return res.json({
+      ok: true,
+      domain: 'electronics',
+      importedCount: parsedInputs.length,
+      addedCount,
+      totalPool: electronicsPool.length,
+      listings: electronicsPool.slice(0, 120),
+    });
+  }
+
   const rawBulkText =
     typeof req.body?.rawBulkText === 'string' ? req.body.rawBulkText : '';
   const platformHint = (req.body?.platform || 'auto') as PlatformId | 'auto';
@@ -2375,6 +2597,351 @@ app.post('/api/ingest/browser-push', (req, res) => {
   });
 });
 
+// --- Electronics Radar REST API ---
+app.get('/api/electronics/pool', (_req, res) => {
+  return res.json({
+    ok: true,
+    listings: electronicsPool,
+    total: electronicsPool.length,
+    searchLinks: buildElectronicsSearchLinks(),
+  });
+});
+
+app.delete('/api/electronics/pool', (_req, res) => {
+  electronicsPool = [];
+  saveElectronicsPool();
+  return res.json({ ok: true, total: 0 });
+});
+
+app.delete('/api/electronics/item/:id', (req, res) => {
+  const id = String(req.params.id || '');
+  electronicsPool = electronicsPool.filter((x) => x.id !== id);
+  saveElectronicsPool();
+  return res.json({ ok: true, total: electronicsPool.length });
+});
+
+app.post('/api/electronics/item', (req, res) => {
+  const id = typeof req.body?.id === 'string' ? req.body.id : '';
+  if (!id) return res.status(400).json({ error: 'İlan kimliği eksik.' });
+  let updated: ElectronicsListing | null = null;
+  electronicsPool = electronicsPool.map((item) => {
+    if (item.id !== id) return item;
+    updated = {
+      ...item,
+      watchStatus: (['yeni', 'favori', 'gorusuldu', 'elendi'].includes(req.body?.watchStatus)
+        ? req.body.watchStatus
+        : item.watchStatus) as ElectronicsWatchStatus,
+      personalNote:
+        typeof req.body?.personalNote === 'string'
+          ? req.body.personalNote.slice(0, 1500)
+          : item.personalNote,
+      rawDetailsFetched:
+        typeof req.body?.rawDetailsFetched === 'boolean'
+          ? req.body.rawDetailsFetched
+          : item.rawDetailsFetched,
+      peersChecked:
+        typeof req.body?.peersChecked === 'boolean'
+          ? req.body.peersChecked
+          : item.peersChecked,
+      updatedAtIso: new Date().toISOString(),
+    };
+    return updated;
+  });
+  if (!updated) return res.status(404).json({ error: 'Elektronik ilan bulunamadı.' });
+  saveElectronicsPool();
+  return res.json({ ok: true, listing: updated });
+});
+
+app.post('/api/electronics/bulk-import', (req, res) => {
+  const rawText = typeof req.body?.rawText === 'string' ? req.body.rawText : '';
+  if (!rawText.trim()) {
+    return res.status(400).json({ error: 'Yapıştırılan ilan metni boş.' });
+  }
+  const platformHint = (req.body?.platformHint || 'auto') as ElectronicsPlatform | 'auto';
+  const categoryHint = (req.body?.categoryHint || 'auto') as ElectronicsCategory | 'auto';
+  const cityFallback =
+    req.body?.cityFallback && ['İzmir', 'Aydın', 'Didim', 'Kuşadası', 'Manisa'].includes(req.body.cityFallback)
+      ? (req.body.cityFallback as ElectronicsCity)
+      : undefined;
+
+  const parsed = parseRawElectronicsText(rawText, {
+    platformHint,
+    categoryHint,
+    cityFallback,
+  });
+
+  if (parsed.length === 0) {
+    return res.json({
+      ok: true,
+      importedCount: 0,
+      addedCount: 0,
+      message:
+        'Kriterlere uyan ilan bulunamadı (iPhone 11+, PlayStation 5, Bilgisayar ve İzmir/Didim öncelikli Ege kuralları uygulanır; TV, PS4, aksesuar ve gerçek dışı düşük fiyatlar elenir).',
+      listings: electronicsPool,
+    });
+  }
+
+  const { addedCount, mergedListings } = mergeIntoElectronicsPool(parsed);
+  return res.json({
+    ok: true,
+    importedCount: parsed.length,
+    addedCount,
+    listings: mergedListings,
+  });
+});
+
+app.post('/api/electronics/verify-price', async (req, res) => {
+  const id = typeof req.body?.id === 'string' ? req.body.id.trim() : '';
+  const target = electronicsPool.find((x) => x.id === id);
+  if (!target) {
+    return res.status(404).json({ error: 'İlan havuzda bulunamadı.' });
+  }
+  const sourceUrl = (target.sourceUrl || '').trim();
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(sourceUrl);
+  } catch {
+    return res.json({
+      ok: true,
+      verified: false,
+      blocked: false,
+      message: 'Bu kayıtta doğrudan ilan linki yok; arama sonucu üzerinden eklendiği için fiyatı elle kontrol edin.',
+      listing: target,
+      listings: electronicsPool,
+    });
+  }
+
+  const host = parsedUrl.hostname.toLowerCase();
+  const isAllowed =
+    parsedUrl.protocol === 'https:' &&
+    (host === 'sahibinden.com' ||
+      host.endsWith('.sahibinden.com') ||
+      host === 'letgo.com' ||
+      host.endsWith('.letgo.com'));
+
+  if (!isAllowed) {
+    return res.json({
+      ok: true,
+      verified: false,
+      blocked: false,
+      message: 'Yalnızca Sahibinden ve Letgo ilan linkleri doğrulanabilir.',
+      listing: target,
+      listings: electronicsPool,
+    });
+  }
+
+  try {
+    const resp = await fetchHtmlWithTimeout(sourceUrl, 8000);
+    if (!resp.ok || !resp.html || resp.html.length < 300) {
+      return res.json({
+        ok: true,
+        verified: false,
+        blocked: true,
+        message: 'Site bot koruması nedeniyle canlı fiyat çekilemedi. İlanı açıp kontrol edin veya Opera Köprüsü v1.9 ile tarayın.',
+        listing: target,
+        listings: electronicsPool,
+      });
+    }
+
+    const $ = cheerio.load(resp.html);
+    const pageText = $('body').text().replace(/\s+/g, ' ').trim();
+    if (isSoldElectronicsText($('title').text() + ' ' + pageText.slice(0, 600))) {
+      electronicsPool = electronicsPool.filter((x) => x.id !== id);
+      saveElectronicsPool();
+      return res.json({
+        ok: true,
+        verified: true,
+        soldRemoved: true,
+        message: 'İlan satılmış veya yayından kaldırılmış görünüyor; havuzdan temizlendi.',
+        listings: electronicsPool,
+      });
+    }
+
+    let extractedPrice: number | null = null;
+    // 1) JSON-LD offers.price
+    $('script[type="application/ld+json"]').each((_, el) => {
+      if (extractedPrice) return;
+      try {
+        const json = JSON.parse($(el).html() || '{}');
+        const list = Array.isArray(json) ? json : [json];
+        for (const obj of list) {
+          const offerPrice = obj?.offers?.price ?? obj?.offers?.[0]?.price;
+          const n = typeof offerPrice === 'number' ? offerPrice : Number(String(offerPrice || '').replace(/[^\d.]/g, ''));
+          if (Number.isFinite(n) && n >= 1500) {
+            extractedPrice = Math.round(n);
+            break;
+          }
+        }
+      } catch {}
+    });
+
+    // 2) Meta price tags
+    if (!extractedPrice) {
+      const metaVal =
+        $('meta[property="product:price:amount"]').attr('content') ||
+        $('meta[property="og:price:amount"]').attr('content') ||
+        '';
+      const n = Number(String(metaVal).replace(/[^\d.]/g, ''));
+      if (Number.isFinite(n) && n >= 1500) extractedPrice = Math.round(n);
+    }
+
+    // 3) Dedicated price element selectors
+    if (!extractedPrice) {
+      const priceText =
+        $('.classifiedInfo h3, .classified-price-wrapper, [data-aut-id="itemPrice"], td.searchResultsPriceValue')
+          .first()
+          .text()
+          .replace(/\s+/g, ' ')
+          .trim();
+      if (priceText) {
+        extractedPrice = parsePriceTry(priceText, target.estimatedMarketValue);
+      }
+    }
+
+    if (
+      !extractedPrice ||
+      !isRealisticElectronicsPrice(
+        target.category,
+        target.brandModel,
+        target.storageOrSpec,
+        extractedPrice,
+        Boolean(target.isForeignDevice)
+      )
+    ) {
+      return res.json({
+        ok: true,
+        verified: false,
+        blocked: true,
+        message: 'Sayfadan güvenilir tekil fiyat okunamadı (doğrulama veya dinamik içerik). Opera Köprüsü v1.9 ile tarayın.',
+        listing: target,
+        listings: electronicsPool,
+      });
+    }
+
+    const oldPrice = target.price;
+    const mergedInputs: ElectronicsListingInput[] = electronicsPool.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            price: extractedPrice!,
+            priceVerified: true,
+            rawDetailsFetched: true,
+          }
+        : item
+    );
+    const metaMap = new Map<
+      string,
+      { id: string; watchStatus: ElectronicsWatchStatus; personalNote: string; createdAtIso: string }
+    >();
+    for (const prev of electronicsPool) {
+      metaMap.set(prev.listingNo || prev.sourceUrl || prev.id, {
+        id: prev.id,
+        watchStatus: prev.watchStatus,
+        personalNote: prev.personalNote,
+        createdAtIso: prev.createdAtIso,
+      });
+    }
+    const rescored = applyElectronicsBenchmarksAndScore(mergedInputs, metaMap);
+    rescored.sort((a, b) => b.scoreTotal - a.scoreTotal || b.marketDiffPercent - a.marketDiffPercent);
+    electronicsPool = rescored;
+    saveElectronicsPool();
+    const updated = electronicsPool.find((x) => x.id === id) || null;
+    const changedNote =
+      oldPrice !== extractedPrice
+        ? `Fiyat güncellendi: ${oldPrice.toLocaleString('tr-TR')} TL → ${extractedPrice.toLocaleString('tr-TR')} TL.`
+        : `Fiyat doğrulandı: ${extractedPrice.toLocaleString('tr-TR')} TL (birebir eşleşti).`;
+
+    return res.json({
+      ok: true,
+      verified: true,
+      priceChanged: oldPrice !== extractedPrice,
+      oldPrice,
+      newPrice: extractedPrice,
+      message: changedNote,
+      listing: updated,
+      listings: electronicsPool,
+    });
+  } catch {
+    return res.json({
+      ok: true,
+      verified: false,
+      blocked: true,
+      message: 'Bağlantı sırasında ilan fiyatı doğrulanamadı; lütfen doğrudan ilana girip kontrol edin.',
+      listing: target,
+      listings: electronicsPool,
+    });
+  }
+});
+
+app.post('/api/electronics/discover', async (req, res) => {
+  const mode = typeof req.body?.mode === 'string' ? req.body.mode : 'all';
+  const jobs: Array<{ q: string; cat: ElectronicsCategory; plat: ElectronicsPlatform | 'auto'; city?: ElectronicsCity }> = [];
+
+  if (mode === 'all' || mode === 'sahibinden') {
+    jobs.push(
+      { q: 'sahibinden izmir iphone 13 TL', cat: 'telefon', plat: 'sahibinden', city: 'İzmir' },
+      { q: 'sahibinden izmir iphone 14 TL', cat: 'telefon', plat: 'sahibinden', city: 'İzmir' },
+      { q: 'sahibinden izmir iphone 12 TL', cat: 'telefon', plat: 'sahibinden', city: 'İzmir' },
+      { q: 'sahibinden izmir ps5 TL', cat: 'playstation', plat: 'sahibinden', city: 'İzmir' },
+      { q: 'sahibinden izmir laptop macbook TL', cat: 'bilgisayar', plat: 'sahibinden', city: 'İzmir' },
+      { q: 'sahibinden didim iphone TL', cat: 'telefon', plat: 'sahibinden', city: 'Didim' },
+      { q: 'sahibinden didim ps5 TL', cat: 'playstation', plat: 'sahibinden', city: 'Didim' },
+      { q: 'sahibinden didim laptop bilgisayar TL', cat: 'bilgisayar', plat: 'sahibinden', city: 'Didim' }
+    );
+  }
+  if (mode === 'all' || mode === 'letgo-izmir') {
+    jobs.push(
+      { q: 'letgo izmir iphone TL', cat: 'telefon', plat: 'letgo', city: 'İzmir' },
+      { q: 'letgo izmir ps5 TL', cat: 'playstation', plat: 'letgo', city: 'İzmir' },
+      { q: 'letgo izmir laptop macbook TL', cat: 'bilgisayar', plat: 'letgo', city: 'İzmir' }
+    );
+  }
+  if (mode === 'all' || mode === 'letgo-didim') {
+    jobs.push(
+      { q: 'letgo didim iphone TL', cat: 'telefon', plat: 'letgo', city: 'Didim' },
+      { q: 'letgo didim ps5 TL', cat: 'playstation', plat: 'letgo', city: 'Didim' },
+      { q: 'letgo didim laptop bilgisayar TL', cat: 'bilgisayar', plat: 'letgo', city: 'Didim' }
+    );
+  }
+
+  const settled = await Promise.allSettled(
+    jobs.map((job) => discoverElectronicsViaDuckDuckGo(job.q, job.cat, job.plat, job.city))
+  );
+
+  const collected: ElectronicsListingInput[] = [];
+  for (const s of settled) {
+    if (s.status === 'fulfilled' && Array.isArray(s.value)) {
+      collected.push(...s.value);
+    }
+  }
+
+  const { addedCount, mergedListings } =
+    collected.length > 0
+      ? mergeIntoElectronicsPool(collected)
+      : { addedCount: 0, mergedListings: electronicsPool };
+
+  const shCount = collected.filter((x) => x.platform === 'sahibinden').length;
+  const lgCount = collected.filter((x) => x.platform === 'letgo').length;
+  const izmirCount = collected.filter((x) => x.city === 'İzmir').length;
+  const didimCount = collected.filter((x) => x.city === 'Didim').length;
+
+  return res.json({
+    ok: true,
+    foundCount: collected.length,
+    addedCount,
+    sahibindenCount: shCount,
+    letgoCount: lgCount,
+    izmirCount,
+    didimCount,
+    totalPool: mergedListings.length,
+    listings: mergedListings,
+    message:
+      collected.length > 0
+        ? `${collected.length} ilan bulundu (${shCount} Sahibinden, ${lgCount} Letgo · ${izmirCount} İzmir, ${didimCount} Didim), ${addedCount} yeni kayıt eklendi. İlan fiyatlarını teyit etmek için "Doğrula" düğmesini kullanabilirsiniz.`
+        : 'Bot korumalı siteler sunucu IP adresini kısıtladı. Opera Köprüsü v1.9 ile doğrulanmış Sahibinden (İzmir+Aydın/Didim Son 3 Gün: iPhone, PS5, Laptop) ve Letgo (c15001/c15097/c15020 + İzmir/Didim konum çerezi) sekmelerinden tarama yapılır.',
+  });
+});
+
 // Ensure unknown /api/* routes and Express errors always return JSON (never HTML)
 app.use('/api', (_req, res) => {
   return res.status(404).json({ error: 'API uç noktası bulunamadı.' });
@@ -2404,9 +2971,31 @@ async function startServer() {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+        hmr: false,
+        ws: false,
       },
       appType: 'spa',
+    });
+    // Vite 8 unconditionally opens a WebSocket to :24678 in /@vite/client even when
+    // hmr: false and ws: false. Stub wsTransport connect/disconnect/send while keeping
+    // transport.connect() so plugins like vite-plugin-pwa don't hit SendBeforeConnectError.
+    app.get('/@vite/client', async (req, res, next) => {
+      try {
+        const transformed = await vite.transformRequest(req.originalUrl || '/@vite/client');
+        if (!transformed?.code) return next();
+        const patched = transformed.code
+          .replace(
+            'await wsTransport.connect(handlers);',
+            'return /* WebSocket HMR disabled for proxy environment */;'
+          )
+          .replace('await wsTransport.disconnect();', 'return;')
+          .replace('wsTransport.send(data);', 'return;');
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        return res.send(patched);
+      } catch (err) {
+        return next(err);
+      }
     });
     app.use(vite.middlewares);
   } else {

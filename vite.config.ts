@@ -24,7 +24,7 @@ export default defineConfig(() => {
           name: 'Özgünerdey Business',
           short_name: 'Özgünerdey',
           description:
-            'İzmir, Manisa, Aydın, Denizli ve Balıkesir için Sahibinden, Arabam.com ve Letgo ilanlarını 100 üzerinden puanlayan araç F/P analiz ve keşif sitesi.',
+            'İzmir, Manisa, Aydın, Denizli ve Balıkesir için Sahibinden.com ve Arabam.com ilanlarını 100 üzerinden puanlayan araç F/P analiz ve keşif sitesi.',
           theme_color: '#ffffff',
           background_color: '#f8fafc',
           display: 'standalone',

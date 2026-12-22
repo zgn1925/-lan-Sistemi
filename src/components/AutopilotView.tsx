@@ -439,7 +439,7 @@ export function AutopilotView({
             </div>
 
             <p className="text-xs text-slate-500 leading-relaxed">
-              ZIP’i açıp Opera’da <span className="font-mono text-slate-800">opera://extensions</span> → Geliştirici Modu → Paketsiz Öğe Yükle (veya Yenile) adımıyla <strong className="text-slate-800">v1.6</strong>’yı yükleyin. Letgo kaldırıldı; Sahibinden (60 sayfa) ve Arabam.com (tüm Ege illeri, son 24s+3g, 40 sayfa) derin taranır, <strong className="text-slate-800">70.000 km altı</strong>, elektrikli ve üretimi durmuş/sahte yıllı araçlar otomatik elenir. Radar’daki <strong className="text-slate-800">İç Detay &amp; Emsal Araştır</strong> tuşu hem iç detayı yeniler hem emsallere bakar.
+              ZIP’i açıp Opera’da <span className="font-mono text-slate-800">opera://extensions</span> → Geliştirici Modu → Paketsiz Öğe Yükle (veya Yenile) adımıyla <strong className="text-slate-800">v1.9</strong>’u yükleyin. Otomobillerde Letgo kapalıdır (Sahibinden 60 sayfa + Arabam 40 sayfa). Elektronikte (iPhone 11+, PS5, Laptop/Bilgisayar) TV kaldırıldı; Sahibinden doğrulanmış <span className="font-mono text-slate-800">address_city=35/9</span> (Son 3 Gün + 404 yedek arama), Letgo ise <span className="font-mono text-slate-800">c15001 / c15097 / c15020</span> kategorilerinde otomatik İzmir/Didim konum çereziyle taranır.
             </p>
           </div>
         </div>
